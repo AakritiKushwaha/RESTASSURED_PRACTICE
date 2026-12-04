@@ -6,22 +6,34 @@ import static org.hamcrest.Matchers.equalTo;
 import com.restassured.utilities.Payloads;
 import com.restassured.utilities.ReusableMethods;
 
-import io.restassured.RestAssured;
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.builder.ResponseSpecBuilder;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
 
 public class GoogleAppAPI {
 
     public static void main(String[] args) {
 
-        RestAssured.baseURI = "https://rahulshettyacademy.com";
 
         System.out.print("\nAdding new place to the API");
 
-        String response = given().log().all()
-                .queryParam("key", "qaclick123")
-                .header("Content-Type", "application/json")
+        RequestSpecification req = new RequestSpecBuilder()
+                .setBaseUri("https://rahulshettyacademy.com")
+                .addQueryParam("key", "qaclick123")
+                .addHeader("Content-Type", "application/json")
+                .build();
+
+        ResponseSpecification res = new ResponseSpecBuilder()
+                .expectStatusCode(200)
+                .expectContentType(ContentType.JSON)
+                .build();
+
+        String response = given().log().all().spec(req)
                 .body(Payloads.AddPlace())
                 .when().post("/maps/api/place/add/json")
-                .then().assertThat().statusCode(200)
+                .then().assertThat().spec(res)
                 .extract().response().asString();
 
         System.out.print(response);
@@ -31,12 +43,10 @@ public class GoogleAppAPI {
 
         System.out.print("\nRetrieving the address of the newly added place using GET API");
 
-        String getResponse = given().log().all()
-                .queryParam("key", "qaclick123")
+        String getResponse = given().log().all().spec(req)
                 .queryParam("place_id", placeID)
-                .header("Content-Type", "application/json")
                 .when().get("/maps/api/place/get/json")
-                .then().assertThat().statusCode(200)
+                .then().assertThat().spec(res)
                 .extract().response().asString();
 
         String address = ReusableMethods.rawToJson(getResponse, "address");
@@ -44,23 +54,19 @@ public class GoogleAppAPI {
 
         System.out.print("\nUpdating the address of the newly added place using PUT API");
 
-        given().log().all()
-                .queryParam("key", "qaclick123")
+        given().log().all().spec(req)
                 .queryParam("place_id", placeID)
-                .header("Content-Type", "application/json")
                 .body(Payloads.UpdatePlace(placeID, "70 Summer walk, USA"))
                 .when().put("/maps/api/place/update/json")
-                .then().assertThat().log().all().statusCode(200)
+                .then().assertThat().log().all()..spec(res)
                 .body("msg", equalTo("Address successfully updated"));
 
         System.out.print("\nRetrieving the address of the newly added place using GET API");
 
-        String getResponse2 = given().log().all()
-                .queryParam("key", "qaclick123")
+        String getResponse2 = given().log().all().spec(req)
                 .queryParam("place_id", placeID)
-                .header("Content-Type", "application/json")
                 .when().get("/maps/api/place/get/json")
-                .then().assertThat().statusCode(200)
+                .then().assertThat()..spec(res)
                 .extract().response().asString();
 
         String address2 = ReusableMethods.rawToJson(getResponse2, "address");
